@@ -16,35 +16,105 @@
 -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
        xmlns:tools="http://schemas.android.com/tools">
-    <TextView
-        android:id="@+id/snackbar_text"
-        android:layout_width="wrap_content"
+
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:paddingTop="@dimen/design_snackbar_padding_vertical"
-        android:paddingBottom="@dimen/design_snackbar_padding_vertical"
-        android:paddingLeft="@dimen/design_snackbar_padding_horizontal"
-        android:paddingRight="@dimen/design_snackbar_padding_horizontal"
-        android:textAppearance="@style/TextAppearance.Design.Snackbar.Message"
-        android:maxLines="@integer/design_snackbar_text_max_lines"
-        android:gravity="center_vertical"
-        android:layout_gravity="center_vertical|start"
-        tools:text="Text Goes Here"
-        android:ellipsize="end"/>
-    <Button
-        android:id="@+id/snackbar_action"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="@dimen/design_snackbar_extra_spacing_horizontal"
-        android:layout_marginStart="@dimen/design_snackbar_extra_spacing_horizontal"
-        android:layout_gravity="center_vertical|end"
-        android:paddingTop="@dimen/design_snackbar_padding_vertical"
-        android:paddingBottom="@dimen/design_snackbar_padding_vertical"
-        android:paddingLeft="@dimen/design_snackbar_padding_horizontal"
-        android:paddingRight="@dimen/design_snackbar_padding_horizontal"
-        android:visibility="gone"
-        android:textColor="?attr/colorAccent"
-        style="?attr/borderlessButtonStyle"
-        tools:visibility="visible"
-        tools:text="Action"/>
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <!-- Optional text countdown shown when setTimer() is used -->
+        <TextView
+            android:id="@+id/snackbar_timer_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:paddingTop="@dimen/design_snackbar_padding_vertical"
+            android:textColor="@color/white"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:text="3"
+            tools:visibility="visible" />
+
+        <!-- Message + (optional) inline action -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/snackbar_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="@integer/design_snackbar_text_max_lines"
+                android:paddingTop="@dimen/design_snackbar_padding_vertical"
+                android:paddingBottom="@dimen/design_snackbar_padding_vertical"
+                android:paddingLeft="@dimen/design_snackbar_padding_horizontal"
+                android:paddingRight="@dimen/design_snackbar_padding_horizontal"
+                android:textAppearance="@style/TextAppearance.Design.Snackbar.Message"
+                android:textColor="@color/white"
+                tools:text="Text Goes Here" />
+
+            <Button
+                android:id="@+id/snackbar_action"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical|end"
+                android:layout_marginLeft="@dimen/design_snackbar_extra_spacing_horizontal"
+                android:layout_marginStart="@dimen/design_snackbar_extra_spacing_horizontal"
+                android:paddingTop="@dimen/design_snackbar_padding_vertical"
+                android:paddingBottom="@dimen/design_snackbar_padding_vertical"
+                android:paddingLeft="@dimen/design_snackbar_padding_horizontal"
+                android:paddingRight="@dimen/design_snackbar_padding_horizontal"
+                android:textColor="?attr/colorAccent"
+                android:visibility="gone"
+                tools:text="Action"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <!-- Optional cancel / submit button layer shown when setButtonLayout() is used -->
+        <LinearLayout
+            android:id="@+id/snackbar_action_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <Button
+                android:id="@+id/snackbar_action_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_marginRight="8dp"
+                android:background="@drawable/ti_snackbar_button"
+                android:minWidth="120dp"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:textColor="@color/white"
+                tools:text="Cancel" />
+
+            <Button
+                android:id="@+id/snackbar_action_submit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginLeft="8dp"
+                android:background="@drawable/ti_snackbar_button"
+                android:minWidth="120dp"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:textColor="@color/white"
+                tools:text="OK" />
+        </LinearLayout>
+
+    </LinearLayout>
 </merge>

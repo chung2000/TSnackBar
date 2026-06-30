@@ -29,6 +29,8 @@ public class MainActivity extends AppCompatActivity {
         Button button_example_4 =  findViewById(R.id.button_example_4);
         Button button_example_5 =  findViewById(R.id.button_example_5);
         Button button_example_6 =  findViewById(R.id.button_example_6);
+        Button button_timer =  findViewById(R.id.button_example_timer);
+        Button button_buttons =  findViewById(R.id.button_example_buttons);
         Button button_toolbar =  findViewById(R.id.button_example_toolbar);
 
         relative_layout_main =  findViewById(R.id.relative_layout_main);
@@ -143,6 +145,39 @@ public class MainActivity extends AppCompatActivity {
                 textView.setTextColor(Color.YELLOW);
                 snackbar.show();
 
+            }
+        });
+
+        button_timer.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                TSnackbar.make(relative_layout_main, "Departing in...", TSnackbar.LENGTH_INDEFINITE)
+                        .setTimer(5000, new TSnackbar.OnTimerListener() {
+                            @Override
+                            public void onTimerExpired() {
+                                Log.d("TSnackbar", "timer expired");
+                            }
+                        })
+                        .show();
+            }
+        });
+
+        button_buttons.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                TSnackbar.make(relative_layout_main, "Leave now?", TSnackbar.LENGTH_INDEFINITE)
+                        .setButtonLayout(new TSnackbar.OnButtonClicked() {
+                            @Override
+                            public void onSubmit() {
+                                Log.d("TSnackbar", "submit clicked");
+                            }
+
+                            @Override
+                            public void onCancel() {
+                                Log.d("TSnackbar", "cancel clicked");
+                            }
+                        })
+                        .show();
             }
         });
 

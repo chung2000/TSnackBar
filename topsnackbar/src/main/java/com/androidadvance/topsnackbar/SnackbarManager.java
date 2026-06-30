@@ -65,6 +65,8 @@ class SnackbarManager {
     interface Callback {
         void show();
 
+        void show(int event);
+
         void dismiss(int event);
     }
 
@@ -99,6 +101,30 @@ class SnackbarManager {
         }
     }
 
+    // new: forwards an animation/show event to the callback
+    public void show(int duration, Callback callback, int event) {
+        synchronized (mLock) {
+            if (isCurrentSnackbar(callback)) {
+                mCurrentSnackbar.duration = duration;
+                mHandler.removeCallbacksAndMessages(mCurrentSnackbar);
+                scheduleTimeoutLocked(mCurrentSnackbar);
+                return;
+            } else if (isNextSnackbar(callback)) {
+                mNextSnackbar.duration = duration;
+            } else {
+                mNextSnackbar = new SnackbarRecord(duration, callback);
+            }
+
+            if (mCurrentSnackbar != null && cancelSnackbarLocked(mCurrentSnackbar,
+                    TSnackbar.Callback.DISMISS_EVENT_CONSECUTIVE)) {
+                return;
+            } else {
+                mCurrentSnackbar = null;
+                showNextSnackbarLocked(event);
+            }
+        }
+    }
+
     public void dismiss(Callback callback, int event) {
         synchronized (mLock) {
             if (isCurrentSnackbar(callback)) {
@@ -119,7 +145,7 @@ class SnackbarManager {
                 // If the callback is from a TSnackbar currently show, remove it and show a new one
                 mCurrentSnackbar = null;
                 if (mNextSnackbar != null) {
-                    showNextSnackbarLocked();
+                    showNextSnackbarLocked(TSnackbar.Callback.SHOW_EVENT_ANIMATION);
                 }
             }
         }
@@ -189,6 +215,20 @@ class SnackbarManager {
                 callback.show();
             } else {
                 // The callback doesn't exist any more, clear out the TSnackbar
+                mCurrentSnackbar = null;
+            }
+        }
+    }
+
+    private void showNextSnackbarLocked(int event) {
+        if (mNextSnackbar != null) {
+            mCurrentSnackbar = mNextSnackbar;
+            mNextSnackbar = null;
+
+            final Callback callback = mCurrentSnackbar.callback.get();
+            if (callback != null) {
+                callback.show(event);
+            } else {
                 mCurrentSnackbar = null;
             }
         }

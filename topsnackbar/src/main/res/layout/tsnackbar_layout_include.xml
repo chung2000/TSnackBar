@@ -31,9 +31,10 @@
             android:layout_gravity="center_horizontal"
             android:paddingTop="@dimen/design_snackbar_padding_vertical"
             android:textColor="@color/white"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:visibility="gone"
-            tools:text="3"
+            tools:text="5s"
             tools:visibility="visible" />
 
         <!-- Message + (optional) inline action -->

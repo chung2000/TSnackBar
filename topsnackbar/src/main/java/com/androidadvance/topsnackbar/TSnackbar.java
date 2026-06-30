@@ -2,7 +2,6 @@ package com.androidadvance.topsnackbar;
 
 import android.animation.Animator;
 import android.animation.AnimatorSet;
-import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.annotation.TargetApi;
 import android.content.Context;
@@ -28,6 +27,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.Animation;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.TranslateAnimation;
 import android.widget.Button;
@@ -126,7 +126,12 @@ public final class TSnackbar {
 
     private static final int ANIMATION_DURATION = 250;
     private static final int ANIMATION_FADE_DURATION = 180;
-    private static final int ANIMATION_SLIDE_DURATION = 150;
+    // Expand (show): width slides open, then height grows with a gentle bounce.
+    private static final int ANIM_EXPAND_WIDTH_MS = 180;
+    private static final int ANIM_EXPAND_HEIGHT_MS = 120;
+    // Collapse (dismiss): height shrinks, then width closes.
+    private static final int ANIM_COLLAPSE_HEIGHT_MS = 160;
+    private static final int ANIM_COLLAPSE_WIDTH_MS = 200;
 
     // Minimum "pill" size the bar collapses to / expands from.
     private static final int TI_MINIMUM_WIDTH = 150;
@@ -175,6 +180,8 @@ public final class TSnackbar {
     // Dynamically computed expansion width (parent width minus side margins).
     private int mSideMargin = 0;
     private int mTargetHeight = 0;
+    // On-screen vertical anchor (defaults to the layout's top margin).
+    private float mDisplayY = TI_DISPLAY_Y_POS;
 
     // Timer support.
     private int mTimerTimeMs = TSNACBAR_TIMER_NONE;
@@ -197,7 +204,9 @@ public final class TSnackbar {
 
         ViewGroup.LayoutParams lp = snackbar.mView.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams) {
-            snackbar.mSideMargin = ((ViewGroup.MarginLayoutParams) lp).leftMargin;
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            snackbar.mSideMargin = mlp.leftMargin;
+            snackbar.mDisplayY = mlp.topMargin;
         }
         return snackbar;
     }
@@ -517,7 +526,7 @@ public final class TSnackbar {
     private void updateTimerText() {
         int sec = Math.max(0, mTimerTimeMs / ONE_SECOND_MS);
         mView.getTimerText()
-                .setText(String.valueOf(sec));
+                .setText(sec + "s");
     }
 
     // ----------------------------------------------------------------------------------------
@@ -810,7 +819,9 @@ public final class TSnackbar {
 
         ValueAnimator widthAnimator = ValueAnimator
                 .ofInt(TI_MINIMUM_WIDTH, screenWidth)
-                .setDuration(ANIMATION_SLIDE_DURATION);
+                .setDuration(ANIM_EXPAND_WIDTH_MS);
+        // Decelerate (no overshoot) so the width never exceeds the parent bounds.
+        widthAnimator.setInterpolator(new DecelerateInterpolator());
         widthAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
@@ -818,7 +829,7 @@ public final class TSnackbar {
                 mView.getLayoutParams().width = width;
                 mView.setX(centerX(width));
                 if (width >= screenWidth) {
-                    mView.setY(TI_DISPLAY_Y_POS);
+                    mView.setY(mDisplayY);
                 }
                 mView.requestLayout();
             }
@@ -826,7 +837,9 @@ public final class TSnackbar {
 
         ValueAnimator heightAnimator = ValueAnimator
                 .ofInt(TI_MINIMUM_HEIGHT, targetHeight)
-                .setDuration(ANIMATION_SLIDE_DURATION);
+                .setDuration(ANIM_EXPAND_HEIGHT_MS);
+        // Gentle bounce only on the vertical grow.
+        heightAnimator.setInterpolator(new OvershootInterpolator(1.2f));
         heightAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
@@ -836,8 +849,6 @@ public final class TSnackbar {
         });
 
         AnimatorSet animatorSet = new AnimatorSet();
-        TimeInterpolator interpolator = new OvershootInterpolator();
-        animatorSet.setInterpolator(interpolator);
         animatorSet.playSequentially(widthAnimator, heightAnimator);
         animatorSet.addListener(new Animator.AnimatorListener() {
             @Override
@@ -873,7 +884,7 @@ public final class TSnackbar {
                                         int currentHeight, int newHeight, final int event) {
         ValueAnimator heightAnimator = ValueAnimator
                 .ofInt(currentHeight, newHeight)
-                .setDuration(ANIMATION_DURATION);
+                .setDuration(ANIM_COLLAPSE_HEIGHT_MS);
         heightAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
@@ -884,7 +895,7 @@ public final class TSnackbar {
 
         ValueAnimator widthAnimator = ValueAnimator
                 .ofInt(currentWidth, newWidth)
-                .setDuration(ANIMATION_DURATION);
+                .setDuration(ANIM_COLLAPSE_WIDTH_MS);
         widthAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
@@ -953,7 +964,7 @@ public final class TSnackbar {
         if (event == Callback.DISMISS_EVENT_TIMEOUT || event == Callback.DISMISS_EVENT_ACTION) {
             // collapse animation path
             float y = mView.getY();
-            if (y == TI_DISPLAY_Y_POS) {
+            if (y == mDisplayY) {
                 startDismissAnimation(event);
             } else {
                 animatePosition(event);

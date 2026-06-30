@@ -1,8 +1,5 @@
 package com.androidadvance.topsnackbar;
 
-import android.animation.Animator;
-import android.animation.AnimatorSet;
-import android.animation.ValueAnimator;
 import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -25,10 +22,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.Animation;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.view.animation.TranslateAnimation;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -126,12 +120,6 @@ public final class TSnackbar {
 
     private static final int ANIMATION_DURATION = 250;
     private static final int ANIMATION_FADE_DURATION = 180;
-    // Expand (show): width slides open, then height grows with a gentle bounce.
-    private static final int ANIM_EXPAND_WIDTH_MS = 180;
-    private static final int ANIM_EXPAND_HEIGHT_MS = 120;
-    // Collapse (dismiss): height shrinks, then width closes.
-    private static final int ANIM_COLLAPSE_HEIGHT_MS = 160;
-    private static final int ANIM_COLLAPSE_WIDTH_MS = 200;
 
     // Minimum "pill" size the bar collapses to / expands from.
     private static final int TI_MINIMUM_WIDTH = 150;
@@ -182,6 +170,9 @@ public final class TSnackbar {
     private int mTargetHeight = 0;
     // On-screen vertical anchor (defaults to the layout's top margin).
     private float mDisplayY = TI_DISPLAY_Y_POS;
+
+    // Owns the slide expand/collapse animation.
+    private final TSnackbarAnimator mAnimator = new TSnackbarAnimator();
 
     // Timer support.
     private int mTimerTimeMs = TSNACBAR_TIMER_NONE;
@@ -814,123 +805,20 @@ public final class TSnackbar {
     private void startShowAnimation() {
         final int screenWidth = getScreenWidth();
         final int targetHeight = mTargetHeight > 0 ? mTargetHeight : mView.getLayoutHeight();
-
-        mView.getLayoutParams().height = TI_MINIMUM_HEIGHT;
-
-        ValueAnimator widthAnimator = ValueAnimator
-                .ofInt(TI_MINIMUM_WIDTH, screenWidth)
-                .setDuration(ANIM_EXPAND_WIDTH_MS);
-        // Decelerate (no overshoot) so the width never exceeds the parent bounds.
-        widthAnimator.setInterpolator(new DecelerateInterpolator());
-        widthAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator animation) {
-                int width = (Integer) animation.getAnimatedValue();
-                mView.getLayoutParams().width = width;
-                mView.setX(centerX(width));
-                if (width >= screenWidth) {
-                    mView.setY(mDisplayY);
-                }
-                mView.requestLayout();
-            }
-        });
-
-        ValueAnimator heightAnimator = ValueAnimator
-                .ofInt(TI_MINIMUM_HEIGHT, targetHeight)
-                .setDuration(ANIM_EXPAND_HEIGHT_MS);
-        // Gentle bounce only on the vertical grow.
-        heightAnimator.setInterpolator(new OvershootInterpolator(1.2f));
-        heightAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator animation) {
-                mView.getLayoutParams().height = (Integer) animation.getAnimatedValue();
-                mView.requestLayout();
-            }
-        });
-
-        AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.playSequentially(widthAnimator, heightAnimator);
-        animatorSet.addListener(new Animator.AnimatorListener() {
-            @Override
-            public void onAnimationStart(Animator animation) {
-            }
-
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                if (mCallback != null) {
-                    mCallback.onShown(TSnackbar.this);
-                }
-                SnackbarManager.getInstance()
-                        .onShown(mManagerCallback);
-            }
-
-            @Override
-            public void onAnimationCancel(Animator animation) {
-            }
-
-            @Override
-            public void onAnimationRepeat(Animator animation) {
-            }
-        });
-        animatorSet.start();
+        mAnimator.expand(mView, TI_MINIMUM_WIDTH, screenWidth,
+                TI_MINIMUM_HEIGHT, targetHeight, mDisplayY, this::centerX, () -> {
+                    if (mCallback != null) {
+                        mCallback.onShown(TSnackbar.this);
+                    }
+                    SnackbarManager.getInstance()
+                            .onShown(mManagerCallback);
+                });
     }
 
     private void startDismissAnimation(final int event) {
-        dismissAnimateCollapse(mView, mView.getWidth(), TI_MINIMUM_WIDTH,
-                mView.getHeight(), TI_MINIMUM_HEIGHT, event);
-    }
-
-    private void dismissAnimateCollapse(final View view, int currentWidth, final int newWidth,
-                                        int currentHeight, int newHeight, final int event) {
-        ValueAnimator heightAnimator = ValueAnimator
-                .ofInt(currentHeight, newHeight)
-                .setDuration(ANIM_COLLAPSE_HEIGHT_MS);
-        heightAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator animation) {
-                view.getLayoutParams().height = (Integer) animation.getAnimatedValue();
-                view.requestLayout();
-            }
-        });
-
-        ValueAnimator widthAnimator = ValueAnimator
-                .ofInt(currentWidth, newWidth)
-                .setDuration(ANIM_COLLAPSE_WIDTH_MS);
-        widthAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator animation) {
-                int width = (Integer) animation.getAnimatedValue();
-                view.getLayoutParams().width = width;
-                view.setX(centerX(width));
-                view.requestLayout();
-            }
-        });
-
-        AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.setInterpolator(new AccelerateDecelerateInterpolator());
-        animatorSet.playSequentially(heightAnimator, widthAnimator);
-        animatorSet.addListener(new Animator.AnimatorListener() {
-            @Override
-            public void onAnimationStart(Animator animation) {
-            }
-
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                onViewHidden(event);
-                view.getLayoutParams().width = TI_MINIMUM_WIDTH;
-                view.setX(0);
-                view.setVisibility(View.INVISIBLE);
-            }
-
-            @Override
-            public void onAnimationCancel(Animator animation) {
-            }
-
-            @Override
-            public void onAnimationRepeat(Animator animation) {
-            }
-        });
-        animatorSet.start();
+        mAnimator.collapse(mView, mView.getWidth(), TI_MINIMUM_WIDTH,
+                mView.getHeight(), TI_MINIMUM_HEIGHT, this::centerX,
+                () -> onViewHidden(event));
     }
 
     // Nudges the bar up slightly before collapsing, when it is not anchored at the top.

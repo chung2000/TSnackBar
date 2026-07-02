@@ -46,6 +46,7 @@ final class TSnackbarAnimator {
         cancel();
         final ViewGroup.LayoutParams lp = view.getLayoutParams();
         lp.height = minHeight;
+        view.setY(displayY);           // 확장 내내 화면 안 고정 (스냅 인 제거)
 
         ValueAnimator widthAnimator = ValueAnimator.ofInt(minWidth, targetWidth)
                 .setDuration(ANIM_EXPAND_WIDTH_MS);
@@ -55,9 +56,6 @@ final class TSnackbarAnimator {
             int width = (Integer) animation.getAnimatedValue();
             lp.width = width;
             view.setX(pos.centerX(width));
-            if (width >= targetWidth) {
-                view.setY(displayY);
-            }
             view.requestLayout();
         });
 

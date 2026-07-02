@@ -125,9 +125,8 @@ public final class TSnackbar {
     private static final int TI_MINIMUM_WIDTH = 150;
     private static final int TI_MINIMUM_HEIGHT = 40;
 
-    // Off-screen / on-screen vertical anchors used by the slide animation.
+    // On-screen vertical anchor used by the slide animation.
     private static final float TI_DISPLAY_Y_POS = 0f;
-    private static final float TI_UNDISPLAY_Y_POS = -400f;
 
     public static final int TSNACBAR_TIMER_NONE = -1;
     private static final int ONE_SECOND_MS = 1000;
@@ -794,7 +793,7 @@ public final class TSnackbar {
         params.height = height;
         view.setLayoutParams(params);
         view.setX(centerX(TI_MINIMUM_WIDTH));
-        view.setY(TI_UNDISPLAY_Y_POS);
+        view.setY(mDisplayY);          // 화면 안에서 시작 → 가로 확장이 보이도록
         view.requestLayout();
     }
 
